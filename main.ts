@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 const OUTPUT_PATH = "/output/entry.txt";
@@ -18,9 +18,13 @@ function gate(text: string): string {
   return trimmed;
 }
 
+// Publish the line atomically so a reader never sees a half-written entry.
 function writeEntry(path: string, text: string): void {
+  const body = gate(text);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, gate(text), { encoding: "utf8" });
+  const staging = `${path}.${process.pid}.tmp`;
+  writeFileSync(staging, body, { encoding: "utf8" });
+  renameSync(staging, path);
 }
 
 writeEntry(OUTPUT_PATH, LINE);
